@@ -189,7 +189,7 @@ final class Transport
                 $topup = isset($data['topup_url']) && is_string($data['topup_url']) ? $data['topup_url'] : null;
 
                 return new CreditsExhaustedException(
-                    'Je credits zijn op. Waardeer je saldo op of wacht tot je maandelijkse credits worden aangevuld.',
+                    'Je credits zijn op. Waardeer je saldo op om door te gaan.',
                     $status,
                     $data,
                     $topup
@@ -216,7 +216,7 @@ final class Transport
                 );
             case 503:
                 return new UpstreamUnavailableException(
-                    $apiMessage ?? 'De onderliggende bron (bijvoorbeeld KVK of VIES) is tijdelijk niet beschikbaar. Probeer het later opnieuw.',
+                    $apiMessage ?? 'De onderliggende bron (bijvoorbeeld KVK, VIES of EP-Online) is tijdelijk niet beschikbaar. Probeer het later opnieuw.',
                     $status,
                     $data
                 );

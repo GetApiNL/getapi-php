@@ -138,6 +138,94 @@ final class ResourcesTest extends TestCase
         self::assertSame(['zipcode' => '3023KN', 'house_number' => '161'], $this->lastQuery());
     }
 
+    public function testEnergielabelLive(): void
+    {
+        $this->clientReturning(200)->property()->energyLabel('3023KN', 161, null, null, true);
+
+        self::assertSame(['zipcode' => '3023KN', 'house_number' => '161', 'live' => 'true'], $this->lastQuery());
+    }
+
+    /**
+     * @dataProvider postcodes
+     */
+    public function testEnergielabelsPerPostcode(string $postcode, string $expected): void
+    {
+        $this->clientReturning(200)->property()->energyLabelsByPostcode($postcode);
+
+        self::assertSame('GET', $this->lastRequest()->getMethod());
+        self::assertSame('/v1/property/energy-label/postcode/' . $expected, $this->lastRequest()->getUri()->getPath());
+        self::assertSame([], $this->lastQuery());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function postcodes(): array
+    {
+        return ['gebied' => ['1012', '1012'], 'volledig' => ['1012 lg', '1012LG']];
+    }
+
+    public function testEnergielabelsMetHalvePostcodeGeeftFout(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->clientReturning(200)->property()->energyLabelsByPostcode('1012L');
+    }
+
+    // ----- ISDE -----
+
+    public function testIsdeZoeken(): void
+    {
+        $this->clientReturning(200)->isde()->search('alpha innotec', 'warmtepomp', 5);
+
+        self::assertSame('/v1/isde/meldcodes', $this->lastRequest()->getUri()->getPath());
+        self::assertSame(['q' => 'alpha innotec', 'soort' => 'warmtepomp', 'limit' => '5'], $this->lastQuery());
+    }
+
+    public function testIsdeMeldcode(): void
+    {
+        $this->clientReturning(200)->isde()->get(' KA01209 ');
+
+        self::assertSame('/v1/isde/meldcodes/KA01209', $this->lastRequest()->getUri()->getPath());
+    }
+
+    /**
+     * @dataProvider ongeldigeIsdeZoekopdrachten
+     */
+    public function testIsdeZoekenMetOngeldigeInvoerGeeftFout(string $query, ?string $soort, ?int $limit): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->clientReturning(200)->isde()->search($query, $soort, $limit);
+    }
+
+    /**
+     * @return array<string, array{string, string|null, int|null}>
+     */
+    public static function ongeldigeIsdeZoekopdrachten(): array
+    {
+        return [
+            'te kort' => ['a', null, null],
+            'onbekende soort' => ['alpha', 'auto', null],
+            'limiet te hoog' => ['alpha', null, 101],
+        ];
+    }
+
+    public function testIsdeLegeMeldcodeGeeftFout(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->clientReturning(200)->isde()->get(' ');
+    }
+
+    public function testPing(): void
+    {
+        $this->clientReturning(200, ['ok' => true])->ping();
+
+        self::assertSame('GET', $this->lastRequest()->getMethod());
+        self::assertSame('/v1/ping', $this->lastRequest()->getUri()->getPath());
+    }
+
     public function testPandgegevens(): void
     {
         $this->clientReturning(200)->property()->details('3023KN', 161);

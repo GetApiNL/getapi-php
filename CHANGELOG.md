@@ -2,6 +2,15 @@
 
 Dit project volgt [Semantic Versioning](https://semver.org/lang/nl/).
 
+## Nog niet uitgebracht
+
+- **API-spec bijgewerkt naar de stand van 1 januari 2027** ([openapi.json](https://getapi.nl/openapi.json), 37 paden). Nieuw ten opzichte van de vorige spec: `/v1/isde/meldcodes`, `/v1/isde/meldcodes/{meldcode}`, `/v1/property/energy-label/postcode/{zipcode}`, `/v1/ping` en de parameter `live` op `/v1/property/energy-label`.
+- Nieuw: `isde()->search()` en `isde()->get()` voor ISDE-meldcodes en subsidiebedragen van RVO.
+- Nieuw: `property()->energyLabelsByPostcode()` voor aantallen energielabels per postcodegebied of postcode.
+- Nieuw: `property()->energyLabel(..., $live)` vraagt het label rechtstreeks op bij EP-Online. Het antwoord bevat nu `_meta` met `cached` en `disruption`.
+- Nieuw: `ping()` controleert gratis of de API bereikbaar is en je key werkt.
+- De melding bij 402 en de README noemen geen maandelijkse credits meer: credits zijn tegoed dat je opwaardeert.
+
 ## 1.1.0
 
 - Foutantwoorden zonder JSON worden nu op statuscode vertaald, dus een 429 of 503 geeft weer `RateLimitException` of `UpstreamUnavailableException`.

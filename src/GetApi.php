@@ -6,6 +6,7 @@ namespace GetApi;
 
 use GetApi\Http\Transport;
 use GetApi\Resources\Address;
+use GetApi\Resources\Isde;
 use GetApi\Resources\Kvk;
 use GetApi\Resources\Lookup;
 use GetApi\Resources\Property;
@@ -141,6 +142,18 @@ class GetApi
     public function sbi(): Sbi
     {
         return $this->resource(Sbi::class);
+    }
+
+    /** ISDE-meldcodes van RVO: producten en subsidiebedragen. */
+    public function isde(): Isde
+    {
+        return $this->resource(Isde::class);
+    }
+
+    /** Controleer of de API bereikbaar is en je API-key werkt. Kost geen credits. */
+    public function ping(): Response
+    {
+        return $this->transport->get('/v1/ping');
     }
 
     /**
