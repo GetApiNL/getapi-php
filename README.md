@@ -24,7 +24,7 @@ $bedrijf = $getapi->kvk()->get('53743792');
 echo $bedrijf->data['naam'];
 ```
 
-[Maak gratis een API-key aan](https://getapi.nl/register?utm_source=packagist&utm_medium=sdk&utm_campaign=php-readme&utm_content=quickstart) (250 gratis credits per maand).
+[Maak gratis een API-key aan](https://getapi.nl/register?utm_source=packagist&utm_medium=sdk&utm_campaign=php-readme&utm_content=quickstart) (eenmalig 250 gratis credits).
 
 ## Wat kun je ermee?
 
@@ -32,11 +32,13 @@ echo $bedrijf->data['naam'];
 | --- | --- |
 | `$getapi->kvk()` | `search()`, `get()`, `validate()` |
 | `$getapi->address()` | `lookup()`, `suggest()`, `byId()`, `postcode()` |
-| `$getapi->property()` | `wozValue()`, `energyLabel()`, `details()` |
+| `$getapi->property()` | `wozValue()`, `energyLabel()`, `energyLabelsByPostcode()`, `details()` |
 | `$getapi->validation()` | `vat()`, `iban()`, `email()`, `emailBatch()`, `disposableEmail()`, `dnsbl()` |
 | `$getapi->lookup()` | `ip()`, `dnsNameservers()`, `dnsRecords()` |
 | `$getapi->vehicle()` | `get()` (RDW-kenteken) |
 | `$getapi->sbi()` | `index()`, `search()`, `get()` (CBS SBI-codes) |
+| `$getapi->isde()` | `search()`, `get()` (ISDE-meldcodes van RVO) |
+| `$getapi` | `ping()` (gratis controle van API en key) |
 
 Elke succesvolle aanroep die gegevens teruggeeft kost credits. Lege resultaten en fouten zijn gratis. De actuele prijs per endpoint staat in de [documentatie](https://getapi.nl/docs). Een WOZ-waarde kost bijvoorbeeld meer credits dan een KVK-zoekopdracht.
 
@@ -61,7 +63,21 @@ if ($btw->data['valid']) {
 // WOZ-waarde en energielabel
 $woz = $getapi->property()->wozValue('3023KN', 161);
 $label = $getapi->property()->energyLabel('3023KN', 161);
+
+// Energielabel rechtstreeks bij EP-Online opvragen, zonder cache
+$label = $getapi->property()->energyLabel('3023KN', 161, null, null, true);
+
+// Aantallen energielabels in een postcodegebied of postcode
+$labels = $getapi->property()->energyLabelsByPostcode('1012');
+
+// ISDE-meldcodes en subsidiebedragen
+$producten = $getapi->isde()->search('alpha innotec', 'warmtepomp');
+$product = $getapi->isde()->get('KA01209');
 ```
+
+## API-spec
+
+Deze client volgt de [OpenAPI-spec](https://getapi.nl/openapi.json) van 1 januari 2027. Nieuw daarin: ISDE-meldcodes, energielabels per postcode, een gratis ping en de optie `live` bij het energielabel. Zie de [CHANGELOG](CHANGELOG.md).
 
 ## Het antwoord
 
@@ -88,7 +104,7 @@ Bij een controle (BTW, IBAN, e-mail, KVK-nummer) is een ongeldige waarde geen fo
 | `NotFoundException` | Niets gevonden (404). Kost geen credits |
 | `ValidationException` | Ongeldige invoer (422). `getErrors()` geeft de meldingen per veld |
 | `RateLimitException` | Limiet per minuut bereikt (429). `getRetryAfter()` geeft de wachttijd in seconden |
-| `UpstreamUnavailableException` | De bron (KVK, VIES, enzovoort) is tijdelijk niet beschikbaar (503) |
+| `UpstreamUnavailableException` | De bron (KVK, VIES, EP-Online, enzovoort) is tijdelijk niet beschikbaar (503) |
 | `ConnectionException` | De API is niet bereikt (netwerkfout of time-out) |
 | `ApiException` | Alle andere foutstatussen |
 
@@ -110,10 +126,10 @@ try {
 De client gebruikt PSR-18, dus elke HTTP-client werkt. Zonder instelling zoekt `php-http/discovery` zelf een geïnstalleerde client. Je kunt ook je eigen client meegeven, bijvoorbeeld om een time-out in te stellen of in tests een nep-client te gebruiken:
 
 ```php
-$getapi = new GetApi\GetApi('ga_live_...', new \GuzzleHttp\Client(['timeout' => 10]));
+$getapi = new GetApi\GetApi('ga_live_...', new \GuzzleHttp\Client(['timeout' => 35]));
 ```
 
-De client stelt zelf geen time-out in en probeert een verzoek na een 429 niet opnieuw. Beide hangen af van de HTTP-client die je meegeeft. Stel dus een time-out in en gebruik `RateLimitException::getRetryAfter()` als je zelf wilt herhalen. De basis-URL moet `https://` zijn, zodat je API-key niet onversleuteld over de lijn gaat (alleen `localhost` mag `http` gebruiken).
+De client stelt zelf geen time-out in en probeert een verzoek na een 429 niet opnieuw. Beide hangen af van de HTTP-client die je meegeeft. Stel dus een time-out in, bij energielabels van minstens 35 seconden omdat de API zelf tot 30 seconden op EP-Online kan wachten, en gebruik `RateLimitException::getRetryAfter()` als je zelf wilt herhalen. De basis-URL moet `https://` zijn, zodat je API-key niet onversleuteld over de lijn gaat (alleen `localhost` mag `http` gebruiken).
 
 In je eigen tests kun je `GetApi` en de resources (`$getapi->kvk()` enzovoort) mocken, want de klassen zijn niet `final`.
 
